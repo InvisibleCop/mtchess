@@ -1046,7 +1046,7 @@ Board::Board() {
                            black_short_castle,
                            black_long_castle,
                            white_moving);
-    first_repetition.push_back(std::move(this_position));
+    first_repetition.push_back(this_position);
 }
 
 bool Board::check_if_valid(const std::pair<char, char>& from, const std::pair<char, char>& to) {
@@ -1233,7 +1233,7 @@ bool Board::make_move(const std::pair<char, char>& from, const std::pair<char, c
             }
         }
         if (!two_repetitions) {
-            first_repetition.push_back(std::move(this_position));
+            first_repetition.push_back(this_position);
         } else {
             for (auto x : second_repetition) {
                 if (x == this_position) {
@@ -1242,7 +1242,7 @@ bool Board::make_move(const std::pair<char, char>& from, const std::pair<char, c
                 }
             }
             if (!three_repetitions) {
-                second_repetition.push_back(std::move(this_position));
+                second_repetition.push_back(this_position);
             } else {
                 ongoing = false;
                 status = Game_status::THREEFOLD_REPETITION;
@@ -1258,10 +1258,8 @@ bool Board::make_move(const std::pair<char, char>& from, const std::pair<char, c
         }
         int white_material = count_material(true);
         int black_material = count_material(false);
-        if (white_material <= 2 && black_material == 0) {
-            ongoing = false;
-            status = Game_status::INSUFFICIENT_MATERIAL;
-        } else if (white_material == 0 && black_material <= 2) {
+        if ((white_material <= 2 && black_material == 0) ||
+            (white_material == 0 && black_material <= 2)) {
             ongoing = false;
             status = Game_status::INSUFFICIENT_MATERIAL;
         }
@@ -1425,10 +1423,8 @@ Board::Board(std::string& new_board) { // if you use this, you have to ensure va
         }
         int white_material = count_material(true);
         int black_material = count_material(false);
-        if (white_material <= 2 && black_material == 0) {
-            ongoing = false;
-            status = Game_status::INSUFFICIENT_MATERIAL;
-        } else if (white_material == 0 && black_material <= 2) {
+        if ((white_material <= 2 && black_material == 0) ||
+            (white_material == 0 && black_material <= 2)) {
             ongoing = false;
             status = Game_status::INSUFFICIENT_MATERIAL;
         }
@@ -1439,7 +1435,7 @@ Board::Board(std::string& new_board) { // if you use this, you have to ensure va
                                black_short_castle,
                                black_long_castle,
                                white_moving);
-        first_repetition.push_back(std::move(this_position));
+        first_repetition.push_back(this_position);
     }
 }
 

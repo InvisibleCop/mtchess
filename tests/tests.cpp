@@ -12,6 +12,7 @@ TEST(BoardLogicTest, EnPassantTest) {
     ASSERT_TRUE(board.make_move("c2 c4"));
     ASSERT_TRUE(board.make_move("d4 c3")); // 3.    c4      dxc3 <- en passant
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, InvalidEnPassantTest) {
@@ -25,6 +26,7 @@ TEST(BoardLogicTest, InvalidEnPassantTest) {
     ASSERT_TRUE(board.make_move("a2 a4"));
     ASSERT_FALSE(board.make_move("d4 c3"));// 4.    a4      dxc3 <- is not allowed
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, CheckmateTest) { // child's mate
@@ -36,6 +38,7 @@ TEST(BoardLogicTest, CheckmateTest) { // child's mate
     std::cout << board.stringify() << std::endl;
     ASSERT_FALSE(board.is_ongoing());
     ASSERT_EQ(board.who_won(), -1);              // 0-1
+    ASSERT_EQ(board.get_status(), Game_status::CHECKMATE);
 }
 
 TEST(BoardLogicTest, StalemateTest) {
@@ -82,6 +85,7 @@ TEST(BoardLogicTest, StalemateTest) {
     std::cout << board.stringify() << std::endl; // 20.   Qc7
     ASSERT_FALSE(board.is_ongoing());
     ASSERT_EQ(board.who_won(), 0);               // 1/2-1/2
+    ASSERT_EQ(board.get_status(), Game_status::STALEMATE);
 }
 
 TEST(BoardLogicTest, NoDiscoveredSelfCheckTest) {
@@ -95,6 +99,8 @@ TEST(BoardLogicTest, NoDiscoveredSelfCheckTest) {
                       "....K...";
     Board board(str);
     ASSERT_FALSE(board.make_move("e3 g5")); // 1.   Bg5 <- is not allowed because of the pin by the black rook
+    std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, SmotheredMateTest) {
@@ -111,6 +117,7 @@ TEST(BoardLogicTest, SmotheredMateTest) {
     std::cout << board.stringify() << std::endl;
     ASSERT_FALSE(board.is_ongoing());
     ASSERT_EQ(board.who_won(), 1);
+    ASSERT_EQ(board.get_status(), Game_status::CHECKMATE);
 }
 
 TEST(BoardLogicTest, WhiteShortCastlingTest) {
@@ -125,6 +132,7 @@ TEST(BoardLogicTest, WhiteShortCastlingTest) {
     Board board(str);
     ASSERT_TRUE(board.make_move("e1 g1")); // 1.    O-O
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, WhiteLongCastlingTest) {
@@ -139,6 +147,7 @@ TEST(BoardLogicTest, WhiteLongCastlingTest) {
     Board board(str);
     ASSERT_TRUE(board.make_move("e1 c1")); // 1.    O-O-O
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, BlackShortCastlingTest) {
@@ -154,6 +163,7 @@ TEST(BoardLogicTest, BlackShortCastlingTest) {
     ASSERT_TRUE(board.make_move("e1 d1"));
     ASSERT_TRUE(board.make_move("e8 g8")); // 1.    Kd1     O-O
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, BlackLongCastlingTest) {
@@ -169,6 +179,7 @@ TEST(BoardLogicTest, BlackLongCastlingTest) {
     ASSERT_TRUE(board.make_move("e1 d1"));
     ASSERT_TRUE(board.make_move("e8 c8")); // 1.    Kd1     O-O-O
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, InvalidShortCastlingTest) {
@@ -183,6 +194,7 @@ TEST(BoardLogicTest, InvalidShortCastlingTest) {
     Board board(str);
     ASSERT_FALSE(board.make_move("e1 g1")); // 1.   O-O <- is not allowed because the black bishop hits g1
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, InvalidLongCastlingTest) {
@@ -195,8 +207,9 @@ TEST(BoardLogicTest, InvalidLongCastlingTest) {
                       "........"
                       "R...K..R";
     Board board(str);
-    ASSERT_FALSE(board.make_move("e1 c1")); // 1.   O-O <- is not allowed because the black bishop hits d1
+    ASSERT_FALSE(board.make_move("e1 c1")); // 1.   O-O-O <- is not allowed because the black bishop hits d1
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, ThreefoldRepetitionTest) {
@@ -224,6 +237,7 @@ TEST(BoardLogicTest, ThreefoldRepetitionTest) {
     std::cout << board.stringify() << std::endl;
     ASSERT_FALSE(board.is_ongoing());
     ASSERT_EQ(board.who_won(), 0);
+    ASSERT_EQ(board.get_status(), Game_status::THREEFOLD_REPETITION);
 }
 
 TEST(BoardLogicTest, FiftyMoveRuleTest) {
@@ -240,7 +254,6 @@ TEST(BoardLogicTest, FiftyMoveRuleTest) {
     ASSERT_TRUE(board.make_move("a8 d8"));
     ASSERT_TRUE(board.make_move("a4 f4")); // takes bishop, counter reset
     ASSERT_TRUE(board.make_move("h8 f8")); // beginning of first move (by black)
-    int counter = 49;
     std::string cur = "f4";
     std::vector<std::string> v = {"e4", "d4", "c4", "b4", "a4",
                                   "a6", "b6", "c6", "d6", "e6", "f6", "g6", "h6",
@@ -265,15 +278,14 @@ TEST(BoardLogicTest, FiftyMoveRuleTest) {
             ASSERT_TRUE(board.make_move("h8 f8"));
             flag = true;
         }
-        --counter;
         cur = next;
     }
     ASSERT_TRUE(board.is_ongoing());
     ASSERT_TRUE(board.make_move("c1 d1")); // end of 50-th move (by white)
-    std::cout << counter << std::endl;
     std::cout << board.stringify() << std::endl;
     ASSERT_FALSE(board.is_ongoing());
     ASSERT_EQ(board.who_won(), 0);
+    ASSERT_EQ(board.get_status(), Game_status::FIFTY_MOVE_RULE);
 }
 
 TEST(BoardLogicTest, PromotionTest) {
@@ -289,6 +301,7 @@ TEST(BoardLogicTest, PromotionTest) {
     ASSERT_FALSE(board.make_move("c7 c8"));       // 1.   c8 <- not allowed without promotion
     ASSERT_TRUE(board.make_move("c7 c8 =Rook"));  // 1.   c8=R+
     std::cout << board.stringify() << std::endl;
+    ASSERT_EQ(board.get_status(), Game_status::ONGOING);
 }
 
 TEST(BoardLogicTest, InsufficientMaterialTest) {
@@ -305,6 +318,7 @@ TEST(BoardLogicTest, InsufficientMaterialTest) {
     std::cout << board.stringify() << std::endl;
     ASSERT_FALSE(board.is_ongoing());
     ASSERT_EQ(board.who_won(), 0);
+    ASSERT_EQ(board.get_status(), Game_status::INSUFFICIENT_MATERIAL);
 }
 
 TEST(GameLogicTest, TimeoutTest) {
@@ -312,8 +326,9 @@ TEST(GameLogicTest, TimeoutTest) {
     ASSERT_TRUE(game.handle_input(1, "e2 e4"));
     std::this_thread::sleep_for(std::chrono::seconds(4));
     game.update_clock();
-    ASSERT_EQ(game.get_status(), Game_status::TIMEOUT);
+    std::cout << game.get_board() << std::endl;
     ASSERT_EQ(game.who_won(), 1);
+    ASSERT_EQ(game.get_status(), Game_status::TIMEOUT);
 }
 
 TEST(GameLogicTest, TimeoutInsufficientMaterialTest) {
@@ -358,8 +373,9 @@ TEST(GameLogicTest, TimeoutInsufficientMaterialTest) {
     ASSERT_TRUE(game.handle_input(2, "b8 a8")); // 19.   Ba6     Ka8
     std::this_thread::sleep_for(std::chrono::seconds(4));
     game.update_clock();
-    ASSERT_EQ(game.get_status(), Game_status::TIMEOUT_VS_INSUFFICIENT_MATERIAL);
+    std::cout << game.get_board() << std::endl;
     ASSERT_EQ(game.who_won(), 0);
+    ASSERT_EQ(game.get_status(), Game_status::TIMEOUT_VS_INSUFFICIENT_MATERIAL);
 }
 
 TEST(GameLogicTest, IncrementTest) {
@@ -370,6 +386,7 @@ TEST(GameLogicTest, IncrementTest) {
     ASSERT_TRUE(game.handle_input(2, "d7 d5"));
     std::this_thread::sleep_for(std::chrono::seconds(4));
     game.update_clock();
-    ASSERT_EQ(game.get_status(), Game_status::ONGOING);
+    std::cout << game.get_board() << std::endl;
     ASSERT_EQ(game.who_won(), 0);
+    ASSERT_EQ(game.get_status(), Game_status::ONGOING);
 }
