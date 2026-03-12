@@ -39,7 +39,7 @@ Game_status Game::get_status() {
     return status;
 }
 
-int Game::who_won() {
+int Game::who_won() const {
     return outcome;
 }
 
@@ -47,7 +47,7 @@ std::string Game::get_board() {
     return board.stringify();
 }
 
-std::chrono::duration<double> Game::get_remaining_time_white(bool white) {
+std::chrono::duration<double> Game::get_remaining_time(bool white) {
     if (white) {
         return remaining_time_white;
     } else {
