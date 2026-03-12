@@ -15,12 +15,13 @@ private:
     std::chrono::duration<double> remaining_time_black{};
     Game_status status;
     int outcome;
+    std::mutex mtx;
 
 public:
     Game(int id_white, int id_black, int increment_format_starting_seconds, int increment_format_increment_seconds);
     bool handle_input(int id_requester, const std::string& request);
     Game_status get_status();
-    [[nodiscard]] int who_won() const;
+    [[nodiscard]] int who_won();
     std::string get_board();
     std::chrono::duration<double> get_remaining_time(bool white);
     void update_clock();

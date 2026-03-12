@@ -13,6 +13,7 @@ Game::Game(int id_white, int id_black, int increment_format_starting_seconds, in
 }
 
 bool Game::handle_input(int id_requester, const std::string& request) {
+    std::lock_guard<std::mutex> lock(mtx);
     const auto smoothing = std::chrono::milliseconds(0);
     bool white_halfmove = board.white_halfmove();
     int current_player = white_halfmove ? internal_id_white : internal_id_black;
@@ -29,25 +30,28 @@ bool Game::handle_input(int id_requester, const std::string& request) {
                 remaining_time_black += increment_seconds;
                 remaining_time_black += smoothing;
             }
-            update_clock();
         }
     }
     return to_return;
 }
 
 Game_status Game::get_status() {
+    std::lock_guard<std::mutex> lock(mtx);
     return status;
 }
 
-int Game::who_won() const {
+int Game::who_won() {
+    std::lock_guard<std::mutex> lock(mtx);
     return outcome;
 }
 
 std::string Game::get_board() {
+    std::lock_guard<std::mutex> lock(mtx);
     return board.stringify();
 }
 
 std::chrono::duration<double> Game::get_remaining_time(bool white) {
+    std::lock_guard<std::mutex> lock(mtx);
     if (white) {
         return remaining_time_white;
     } else {
@@ -56,6 +60,7 @@ std::chrono::duration<double> Game::get_remaining_time(bool white) {
 }
 
 void Game::update_clock() {
+    std::lock_guard<std::mutex> lock(mtx);
     const auto new_timestamp = std::chrono::steady_clock::now();
     const auto time_elapsed = new_timestamp - last_timestamp;
     bool white_halfmove = board.white_halfmove();

@@ -10,7 +10,7 @@ std::queue<int> instant_queue;
 std::queue<int> blitz_queue;
 std::queue<int> rapid_queue;
 std::queue<int> long_queue;
-std::mutex mtx;
+// std::mutex mtx;
 
 bool get_input() {
     std::string str;
@@ -19,7 +19,7 @@ bool get_input() {
     std::string move;
     std::string word;
     std::getline(std::cin, str);
-    std::lock_guard<std::mutex> lock(mtx);
+    // std::lock_guard<std::mutex> lock(mtx);
     ss << str;
     ss >> word;
     if (word == "find") {
@@ -154,11 +154,11 @@ bool get_input() {
 }
 
 void update_clocks() {
-    std::lock_guard<std::mutex> lock(mtx);
+    // std::lock_guard<std::mutex> lock(mtx);
     std::queue<std::future<void>> clock_update_futures;
     for (auto gp : games) {
         if (gp -> get_status() == Game_status::ONGOING) {
-            clock_update_futures.push(std::async(&Game::update_clock, gp));
+            clock_update_futures.push(std::async(std::launch::async, &Game::update_clock, gp));
         }
 
     }
@@ -183,7 +183,6 @@ int main() { // this is async interaction with stdio as a test for future networ
             }
             f = std::async(get_input);
         }
-        auto _ = std::async(update_clocks);
-        _.wait();
+        update_clocks();
     }
 }
