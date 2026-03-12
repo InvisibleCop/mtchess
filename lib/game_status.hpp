@@ -1,0 +1,13 @@
+#pragma once
+
+enum class Game_status {
+    ONGOING,
+    RESIGN,
+    CHECKMATE,
+    STALEMATE,
+    FIFTY_MOVE_RULE,
+    THREEFOLD_REPETITION,
+    INSUFFICIENT_MATERIAL,
+    TIMEOUT,
+    TIMEOUT_VS_INSUFFICIENT_MATERIAL
+};
