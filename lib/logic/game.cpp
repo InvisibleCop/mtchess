@@ -14,7 +14,7 @@ Game::Game(int id_white, int id_black, int increment_format_starting_seconds, in
 
 bool Game::handle_input(int id_requester, const std::string& request) {
     std::lock_guard<std::mutex> lock(mtx);
-    const auto smoothing = std::chrono::milliseconds(0);
+    const auto lag_ping_compensation = std::chrono::milliseconds(150);
     bool white_halfmove = board.white_halfmove();
     int current_player = white_halfmove ? internal_id_white : internal_id_black;
     bool to_return = false;
@@ -25,10 +25,10 @@ bool Game::handle_input(int id_requester, const std::string& request) {
         if (to_return) {
             if (white_halfmove) {
                 remaining_time_white += increment_seconds;
-                remaining_time_white += smoothing;
+                remaining_time_white += lag_ping_compensation;
             } else {
                 remaining_time_black += increment_seconds;
-                remaining_time_black += smoothing;
+                remaining_time_black += lag_ping_compensation;
             }
         }
     }
@@ -50,13 +50,19 @@ std::string Game::get_board() {
     return board.stringify();
 }
 
-std::chrono::duration<double> Game::get_remaining_time(bool white) {
+std::string Game::get_board_oneline() {
     std::lock_guard<std::mutex> lock(mtx);
+    return board.stringify_oneline();
+}
+
+long long int Game::get_remaining_time_milliseconds(bool white) {
+    std::lock_guard<std::mutex> lock(mtx);
+    auto remaining_time = remaining_time_black;
     if (white) {
-        return remaining_time_white;
-    } else {
-        return remaining_time_black;
+        remaining_time = remaining_time_white;
     }
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(remaining_time);
+    return ms.count();
 }
 
 void Game::update_clock() {
@@ -86,6 +92,19 @@ void Game::update_clock() {
         }
     }
     last_timestamp = new_timestamp;
+}
+
+void Game::if_disconnect(int player) {
+    std::lock_guard<std::mutex> lock(mtx);
+    if (internal_id_black == player) {
+        status = Game_status::PLAYER_DISCONNECTED;
+        outcome = 1;
+    } else if (internal_id_white == player) {
+        status = Game_status::PLAYER_DISCONNECTED;
+        outcome = -1;
+    } else {
+        throw std::runtime_error("trying to disconnect unknown player");
+    }
 }
 
 

@@ -1,0 +1,1 @@
+add_library(game_server game_status.cpp game.cpp board.cpp game_server.cpp)

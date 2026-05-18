@@ -92,6 +92,7 @@ public:
     [[nodiscard]] int who_won() const;
     [[nodiscard]] Game_status get_status() const;
     std::string stringify();
+    std::string stringify_oneline();
     void print_valid_moves(std::ostream& os);
     explicit Board(std::string& new_board); // if you use this, you have to ensure validity yourself (use lichess)
 };

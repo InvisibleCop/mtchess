@@ -1,7 +1,49 @@
-#include "lib/board.hpp"
-#include "lib/game.hpp"
+#include "lib/logic/board.hpp"
+#include "lib/logic/game.hpp"
 #include "gtest/gtest.h"
 #include <thread>
+#include <boost/asio.hpp>
+#include "lib/network/network_server.hpp"
+
+class test_client {
+private:
+    boost::asio::ip::tcp::resolver resolver;
+    boost::asio::ip::tcp::socket socket;
+    boost::asio::streambuf buf;
+
+public:
+    test_client(boost::asio::io_context& io) :
+    socket(io),
+    resolver(io) {}
+
+    void connect() {
+        boost::asio::connect(socket, resolver.resolve("127.0.0.1", "17500"));
+    }
+
+    void find(const std::string& s) {
+        auto result = boost::asio::write(socket, boost::asio::buffer(s));
+        //std::cout << result << std::endl;
+    }
+
+    void make_move(const std::string& s) {
+        auto result = boost::asio::write(socket, boost::asio::buffer(s));
+        //std::cout << result << std::endl;
+    }
+
+    std::string get_response() {
+        auto result = boost::asio::read_until(socket, buf, '\n');
+        //std::cout << result << std::endl;
+        std::istream msg(&buf);
+        std::string line;
+        std::getline(msg, line);
+        return line;
+    }
+
+    void close() {
+        socket.shutdown(boost::asio::socket_base::shutdown_both);
+        socket.close();
+    }
+};
 
 TEST(BoardLogicTest, EnPassantTest) {
     Board board;
@@ -324,7 +366,7 @@ TEST(BoardLogicTest, InsufficientMaterialTest) {
 TEST(GameLogicTest, TimeoutTest) {
     Game game(1, 2, 3, 1);
     ASSERT_TRUE(game.handle_input(1, "e2 e4"));
-    std::this_thread::sleep_for(std::chrono::seconds(4));
+    std::this_thread::sleep_for(std::chrono::seconds(6));
     game.update_clock();
     std::cout << game.get_board() << std::endl;
     ASSERT_EQ(game.who_won(), 1);
@@ -371,7 +413,7 @@ TEST(GameLogicTest, TimeoutInsufficientMaterialTest) {
     ASSERT_TRUE(game.handle_input(2, "c8 b8")); // 18.   Qxe7    Kb8
     ASSERT_TRUE(game.handle_input(1, "f1 a6"));
     ASSERT_TRUE(game.handle_input(2, "b8 a8")); // 19.   Ba6     Ka8
-    std::this_thread::sleep_for(std::chrono::seconds(4));
+    std::this_thread::sleep_for(std::chrono::seconds(6));
     game.update_clock();
     std::cout << game.get_board() << std::endl;
     ASSERT_EQ(game.who_won(), 0);
@@ -389,4 +431,183 @@ TEST(GameLogicTest, IncrementTest) {
     std::cout << game.get_board() << std::endl;
     ASSERT_EQ(game.who_won(), 0);
     ASSERT_EQ(game.get_status(), Game_status::ONGOING);
+}
+
+TEST(ServerTest, ServerCheckmateTest) { // child's mate
+    Board board;
+    Network_server server(17500, 4, true);
+    server.run();
+    boost::asio::io_context io;
+    test_client client1(io), client2(io);
+    client1.connect();
+    client2.connect();
+    client1.find("find instant\n");
+    client2.find("find instant\n");
+    ASSERT_EQ("found: white", client1.get_response());
+    ASSERT_EQ("found: black", client2.get_response());
+    ASSERT_TRUE(board.make_move("g2 g4"));
+    client1.make_move("move g2 g4\n");
+    std::string resp1 = client1.get_response();
+    std::string resp2 = client2.get_response();
+    std::cout << resp1 << std::endl;
+    std::cout << resp2 << std::endl;
+    ASSERT_EQ(resp1.find("valid: move: g2 g4 board: " + board.stringify_oneline()), 0);
+    ASSERT_EQ(resp2.find("valid: move: g2 g4 board: " + board.stringify_oneline()), 0);
+    ASSERT_TRUE(board.make_move("e7 e5")); // 1.    g4      e5
+    client2.make_move("move e7 e5\n");
+    ASSERT_EQ(client1.get_response().find("valid: move: e7 e5 board: " + board.stringify_oneline()), 0);
+    ASSERT_EQ(client2.get_response().find("valid: move: e7 e5 board: " + board.stringify_oneline()), 0);
+    ASSERT_TRUE(board.make_move("f2 f3"));
+    client1.make_move("move f2 f3\n");
+    ASSERT_EQ(client1.get_response().find("valid: move: f2 f3 board: " + board.stringify_oneline()), 0);
+    ASSERT_EQ(client2.get_response().find("valid: move: f2 f3 board: " + board.stringify_oneline()), 0);
+    ASSERT_TRUE(board.make_move("d8 h4")); // 2.    f3      Qh4#
+    client2.make_move("move d8 h4\n");
+    ASSERT_EQ(client1.get_response().find("valid: move: d8 h4 board: " + board.stringify_oneline()), 0);
+    ASSERT_EQ(client2.get_response().find("valid: move: d8 h4 board: " + board.stringify_oneline()), 0);
+    resp1 = client1.get_response();
+    resp2 = client2.get_response();
+    std::cout << resp1 << std::endl;
+    std::cout << resp2 << std::endl;
+    ASSERT_EQ(resp1.find("end: outcome: -1 reason: checkmate "), 0);
+    ASSERT_EQ(resp2.find("end: outcome: -1 reason: checkmate "), 0);
+    client1.close();
+    client2.close();
+    server.stop();
+    std::cout << board.stringify() << std::endl;
+    ASSERT_FALSE(board.is_ongoing());
+    ASSERT_EQ(board.who_won(), -1);              // 0-1
+    ASSERT_EQ(board.get_status(), Game_status::CHECKMATE);
+}
+
+TEST(ServerTest, ServerTimeoutTest) {
+    Board board;
+    Network_server server(17500, 4, true);
+    server.run();
+    boost::asio::io_context io;
+    test_client client1(io), client2(io);
+    client1.connect();
+    client2.connect();
+    client1.find("find instant\n");
+    client2.find("find instant\n");
+    ASSERT_EQ("found: white", client1.get_response());
+    ASSERT_EQ("found: black", client2.get_response());
+    ASSERT_TRUE(board.make_move("g2 g4"));
+    client1.make_move("move g2 g4\n");
+    ASSERT_EQ(client1.get_response().find("valid: move: g2 g4 board: " + board.stringify_oneline()), 0);
+    ASSERT_EQ(client2.get_response().find("valid: move: g2 g4 board: " + board.stringify_oneline()), 0);
+    std::this_thread::sleep_for(std::chrono::seconds(6));
+    ASSERT_EQ(client1.get_response().find("end: outcome: 1 reason: timeout "), 0);
+    ASSERT_EQ(client2.get_response().find("end: outcome: 1 reason: timeout "), 0);
+    client1.close();
+    client2.close();
+    server.stop();
+}
+
+TEST(ServerTest, ConnectionWithoutFindingTimeoutTest) {
+    Network_server server(17500, 4, true);
+    server.run();
+    boost::asio::io_context io;
+    test_client client1(io), client2(io);
+    client1.connect();
+    client2.connect();
+    client1.find("find instant\n");
+    std::this_thread::sleep_for(std::chrono::seconds(5));
+    client2.find("find instant\n");
+    ASSERT_ANY_THROW(client2.get_response());
+    client1.close();
+    client2.close();
+    server.stop();
+}
+
+TEST(ServerTest, TimeoutWithoutMovesTest) {
+    Network_server server(17500, 4, true);
+    server.run();
+    boost::asio::io_context io;
+    test_client client1(io), client2(io);
+    client1.connect();
+    client2.connect();
+    client1.find("find instant\n");
+    client2.find("find instant\n");
+    ASSERT_EQ("found: white", client1.get_response());
+    ASSERT_EQ("found: black", client2.get_response());
+    std::this_thread::sleep_for(std::chrono::seconds(6));
+    ASSERT_EQ(client1.get_response().find("end: outcome: -1 reason: timeout "), 0);
+    ASSERT_EQ(client2.get_response().find("end: outcome: -1 reason: timeout "), 0);
+    client1.close();
+    client2.close();
+    server.stop();
+}
+
+/*TEST(ServerTest, StressTest) {
+    Board board;
+    Network_server server(17500, 4, false);
+    server.run();
+    boost::asio::io_context io;
+    std::vector<test_client*> clients;
+    size_t num_games = 3500;
+    for (int _ = 0; _ < num_games * 2; ++_) {
+        auto client = new test_client(io);
+        clients.push_back(client);
+    }
+    ASSERT_TRUE(board.make_move("g2 g4"));
+    for (int _ = 0; _ < num_games; ++_) {
+        size_t white = _ * 2;
+        size_t black = _ * 2 + 1;
+        clients[white] -> connect();
+        clients[white] -> find("find blitz\n");
+        clients[black] -> connect();
+        clients[black] -> find("find blitz\n");
+        ASSERT_EQ("found: white", clients[white] -> get_response());
+        ASSERT_EQ("found: black", clients[black] -> get_response());
+        clients[white] -> make_move("move g2 g4\n");
+        ASSERT_EQ(clients[white] -> get_response().find("valid: move: g2 g4 board: " + board.stringify_oneline()), 0);
+        ASSERT_EQ(clients[black] -> get_response().find("valid: move: g2 g4 board: " + board.stringify_oneline()), 0);
+    }
+    std::this_thread::sleep_for(std::chrono::seconds(301));
+    for (int _ = 0; _ < num_games * 2; ++_) {
+        ASSERT_EQ(clients[_] -> get_response().find("end: outcome: 1 reason: timeout "), 0);
+        clients[_] -> close();
+    }
+    for (int _ = 0; _ < num_games * 2; ++_) {
+        delete clients[_];
+    }
+    server.stop();
+}*/
+
+TEST(ServerTest, BadFindTest) {
+    Network_server server(17500, 4, true);
+    server.run();
+    boost::asio::io_context io;
+    test_client client1(io), client2(io);
+    client1.connect();
+    client2.connect();
+    client1.find("find blitz\n");
+    client2.find("find idasdada\n");
+    ASSERT_ANY_THROW(client2.get_response());
+    client1.close();
+    client2.close();
+    server.stop();
+}
+
+TEST(ServerTest, BadMoveTest) {
+    Board board;
+    Network_server server(17500, 4, true);
+    server.run();
+    boost::asio::io_context io;
+    test_client client1(io), client2(io);
+    client1.connect();
+    client2.connect();
+    client1.find("find instant\n");
+    client2.find("find instant\n");
+    ASSERT_EQ("found: white", client1.get_response());
+    ASSERT_EQ("found: black", client2.get_response());
+    ASSERT_FALSE(board.make_move("g2 g7"));
+    client1.make_move("move g2 g7\n");
+    ASSERT_EQ(client1.get_response().find("invalid move"), 0);
+    client1.make_move("asdasdasf\n");
+    ASSERT_EQ(client1.get_response().find("invalid move"), 0);
+    client1.close();
+    client2.close();
+    server.stop();
 }

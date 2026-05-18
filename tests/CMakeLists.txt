@@ -17,14 +17,16 @@ add_executable(
         tests.cpp
 )
 
-target_link_libraries(
-        mtchess_tests
-        game
-        board
-        GTest::gtest_main
-)
+target_include_directories(mtchess_tests PUBLIC ${Boost_INCLUDE_DIRS})
 
 target_include_directories(mtchess_tests PUBLIC ${PROJECT_SOURCE_DIR})
+
+target_link_libraries(
+        mtchess_tests
+        network_server
+        Boost::thread
+        GTest::gtest_main
+)
 
 include(GoogleTest)
 

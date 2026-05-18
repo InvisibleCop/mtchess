@@ -23,6 +23,8 @@ public:
     Game_status get_status();
     [[nodiscard]] int who_won();
     std::string get_board();
-    std::chrono::duration<double> get_remaining_time(bool white);
+    std::string get_board_oneline();
+    long long int get_remaining_time_milliseconds(bool white);
     void update_clock();
+    void if_disconnect(int player);
 };

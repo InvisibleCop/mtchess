@@ -1340,6 +1340,17 @@ std::string Board::stringify() {
     return to_return;
 }
 
+std::string Board::stringify_oneline() {
+    std::string to_return;
+    for (auto& rank : pieces) {
+        for (char p : rank) {
+            to_return += p;
+        }
+    }
+
+    return to_return;
+}
+
 void Board::print_valid_moves(std::ostream& os) {
     for (int i1 = 7; i1 >= 0; --i1) {
         for (int j1 = 0; j1 < 8; ++j1) {
