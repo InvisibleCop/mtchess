@@ -19,7 +19,7 @@ add_executable(
 
 target_include_directories(mtchess_tests PUBLIC ${Boost_INCLUDE_DIRS})
 
-target_include_directories(mtchess_tests PUBLIC ${PROJECT_SOURCE_DIR})
+target_include_directories(mtchess_tests PUBLIC ../..)
 
 target_link_libraries(
         mtchess_tests

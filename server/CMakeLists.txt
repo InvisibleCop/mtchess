@@ -15,6 +15,6 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${Boost_INCLUDE_DIRS})
 add_subdirectory(tests)
 add_subdirectory(lib)
 
-target_include_directories(${PROJECT_NAME} PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(${PROJECT_NAME} PRIVATE ..)
 target_link_libraries(${PROJECT_NAME} PRIVATE Boost::thread)
 target_link_libraries(${PROJECT_NAME} PRIVATE network_server)

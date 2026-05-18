@@ -1,9 +1,9 @@
-#include "lib/logic/board.hpp"
-#include "lib/logic/game.hpp"
+#include "server/lib/logic/board.hpp"
+#include "server/lib/logic/game.hpp"
 #include "gtest/gtest.h"
 #include <thread>
 #include <boost/asio.hpp>
-#include "lib/network/network_server.hpp"
+#include "server/lib/network/network_server.hpp"
 
 class test_client {
 private:
